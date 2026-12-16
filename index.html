@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard IoT Ruangan — Realtime</title>
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js"></script>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -65,8 +65,68 @@
   </div>
 
   <script>
-    // Sesuaikan dengan detail EMQX Cloud & topik ESP32 kamu
     const BROKER_WSS = "wss://w1696999.ala.asia-southeast1.emqxsl.com:8084/mqtt";
-    const MQTT_USER  = "esp32_kamar";
-    const MQTT_PASS  = "esp32_kamar";
-    const MQTT_TOPIC = "akhdan-ku/
+    const MQTT_USER  = "GANTI_USERNAME_DASHBOARD";
+    const MQTT_PASS  = "GANTI_PASSWORD_DASHBOARD";
+    const MQTT_TOPIC = "akhdan-ku/iot/ruangan-01/telemetry";
+
+    const statusEl  = document.getElementById("status");
+    const tempEl    = document.getElementById("temp");
+    const humEl     = document.getElementById("humidity");
+    const presEl    = document.getElementById("pressure");
+    const updatedEl = document.getElementById("updated");
+    const topicEl   = document.getElementById("topicInfo");
+
+    topicEl.textContent = "Topic: " + MQTT_TOPIC;
+
+    if (typeof mqtt === "undefined") {
+      statusEl.textContent = "Gagal memuat library MQTT (CDN)";
+      statusEl.style.color = "#f87171";
+    } else {
+      const client = mqtt.connect(BROKER_WSS, {
+        clientId: "dash-" + Math.random().toString(16).slice(2, 10),
+        username: MQTT_USER,
+        password: MQTT_PASS,
+        clean: true,
+        reconnectPeriod: 3000,
+        connectTimeout: 8000
+      });
+
+      client.on("connect", () => {
+        statusEl.textContent = "Terhubung (Live)";
+        statusEl.style.color = "#4ade80";
+        client.subscribe(MQTT_TOPIC);
+      });
+
+      client.on("reconnect", () => {
+        statusEl.textContent = "Menghubungkan ulang...";
+        statusEl.style.color = "#facc15";
+      });
+
+      client.on("close", () => {
+        if (statusEl.textContent === "Terhubung (Live)") {
+          statusEl.textContent = "Koneksi terputus";
+          statusEl.style.color = "#f87171";
+        }
+      });
+
+      client.on("error", (err) => {
+        statusEl.textContent = "Error: " + (err && err.message ? err.message : "Koneksi gagal");
+        statusEl.style.color = "#f87171";
+      });
+
+      client.on("message", (topic, payload) => {
+        try {
+          const d = JSON.parse(payload.toString());
+          if (typeof d.temp === "number") tempEl.textContent = d.temp.toFixed(2) + " °C";
+          if (typeof d.humidity === "number") humEl.textContent = d.humidity.toFixed(2) + " %";
+          if (typeof d.pressure === "number") presEl.textContent = d.pressure.toFixed(2) + " hPa";
+          updatedEl.textContent = "Pembaruan terakhir: " + new Date().toLocaleTimeString("id-ID");
+        } catch (e) {
+          console.error("Format JSON tidak valid:", e);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
