@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Monitoring Kamar</title>
+  <title>AETHER // Telemetry Ruangan</title>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
       --bg-0: #050811;
       --bg-1: #0b1120;
-      --panel: rgba(13, 21, 38, 0.78);
+      --panel: rgba(13, 21, 38, 0.80);
       --panel-border: rgba(56, 189, 248, 0.22);
       --text-main: #e2e8f0;
       --text-muted: #7c8da6;
@@ -31,12 +31,12 @@
         linear-gradient(180deg, var(--bg-0) 0%, var(--bg-1) 100%);
       color: var(--text-main);
       margin: 0;
-      padding: 20px;
+      padding: 18px;
       min-height: 100vh;
     }
 
     .wrap {
-      max-width: 960px;
+      max-width: 980px;
       margin: 0 auto;
     }
 
@@ -52,7 +52,7 @@
       border: 1px solid var(--panel-border);
       backdrop-filter: blur(12px);
       box-shadow: 0 0 30px rgba(34, 211, 238, 0.06);
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .brand-tag {
@@ -65,7 +65,7 @@
 
     h1 {
       margin: 4px 0 0 0;
-      font-size: 1.45rem;
+      font-size: 1.42rem;
       letter-spacing: 0.02em;
     }
 
@@ -77,9 +77,12 @@
     }
 
     .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
       padding: 6px 12px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.92);
       border: 1px solid rgba(148, 163, 184, 0.25);
       color: var(--text-muted);
       font-size: 0.8rem;
@@ -87,34 +90,89 @@
       letter-spacing: 0.02em;
     }
 
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .pulse-dot.online {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: pulseAnim 1.8s infinite;
+    }
+
+    .pulse-dot.offline {
+      background: var(--red);
+      box-shadow: 0 0 6px rgba(248, 113, 113, 0.6);
+    }
+
+    @keyframes pulseAnim {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.85); }
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
     .btn {
-      padding: 7px 14px;
+      padding: 7px 13px;
       border-radius: 10px;
-      border: 1px solid rgba(34, 211, 238, 0.45);
-      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.42);
+      background: rgba(34, 211, 238, 0.13);
       color: #e0f2fe;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
       transition: background 0.15s ease, transform 0.1s ease;
     }
 
     .btn:hover:not(:disabled) {
-      background: rgba(34, 211, 238, 0.25);
+      background: rgba(34, 211, 238, 0.24);
     }
 
     .btn:active:not(:disabled) {
       transform: scale(0.98);
     }
 
+    .btn.active {
+      background: rgba(251, 191, 36, 0.2);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fef3c7;
+    }
+
+    .btn.danger {
+      border-color: rgba(248, 113, 113, 0.42);
+      background: rgba(248, 113, 113, 0.12);
+      color: #fee2e2;
+    }
+
+    .btn.danger:hover:not(:disabled) {
+      background: rgba(248, 113, 113, 0.22);
+    }
+
     .btn:disabled {
-      opacity: 0.45;
+      opacity: 0.42;
       cursor: not-allowed;
     }
 
     .grid-3 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
       gap: 14px;
     }
 
@@ -156,21 +214,71 @@
 
     .title {
       color: var(--text-muted);
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       font-weight: 600;
     }
 
     .val {
-      font-size: 2.15rem;
+      font-size: 2.1rem;
       font-weight: 700;
       margin-top: 8px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .trend-row {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .zone-wrap {
+      margin-top: 12px;
+    }
+
+    .zone-bar {
+      position: relative;
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(
+        90deg,
+        rgba(56, 189, 248, 0.35) 0%,
+        rgba(52, 211, 153, 0.75) 35%,
+        rgba(52, 211, 153, 0.75) 65%,
+        rgba(248, 113, 113, 0.55) 100%
+      );
+      overflow: visible;
+    }
+
+    .zone-marker {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #091021;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+      transform: translate(-50%, -50%);
+      transition: left 0.25s ease;
+    }
+
+    .zone-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 5px;
+      font-size: 0.7rem;
+      color: var(--text-muted);
       font-variant-numeric: tabular-nums;
     }
 
     .subval {
-      font-size: 1.1rem;
+      font-size: 1.12rem;
       font-weight: 700;
       margin-top: 8px;
       line-height: 1.35;
@@ -216,7 +324,7 @@
 
     .stat-val {
       margin-top: 4px;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       color: #f8fafc;
@@ -244,7 +352,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-variant-numeric: tabular-nums;
     }
 
@@ -260,7 +368,7 @@
       top: 0;
       background: #091021;
       color: var(--text-muted);
-      font-size: 0.75rem;
+      font-size: 0.73rem;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       z-index: 1;
@@ -268,6 +376,22 @@
 
     tbody tr:hover {
       background: rgba(34, 211, 238, 0.06);
+    }
+
+    tbody tr.latest-row {
+      background: rgba(34, 211, 238, 0.11);
+    }
+
+    .pill-new {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: rgba(34, 211, 238, 0.22);
+      color: var(--cyan);
     }
 
     .empty-row {
@@ -290,7 +414,10 @@
       word-break: break-all;
     }
 
-    @media (max-width: 520px) {
+    @media (max-width: 560px) {
+      body { padding: 12px; }
+      h1 { font-size: 1.2rem; }
+      .val { font-size: 1.8rem; }
       .grid-2 { grid-template-columns: 1fr; }
     }
   </style>
@@ -304,7 +431,18 @@
       </div>
       <div class="topbar">
         <div id="status" class="badge">Broker: Menghubungkan...</div>
-        <div id="deviceStatus" class="badge">Perangkat: Menunggu data</div>
+        <div id="deviceStatus" class="badge">
+          <span id="deviceDot" class="pulse-dot"></span>
+          <span id="deviceText">Perangkat: Menunggu data</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div id="pauseNote" class="badge">Mode Tampilan: Live Auto-Update</div>
+      <div class="btn-group">
+        <button id="pauseBtn" class="btn">Pause Live</button>
+        <button id="resetBtn" class="btn danger" disabled>Reset Sesi</button>
       </div>
     </div>
 
@@ -312,14 +450,42 @@
       <div class="card temp-accent">
         <div class="title">Suhu Ruangan</div>
         <div id="temp" class="val" style="color: var(--orange);">-- °C</div>
+        <div id="tempDelta" class="trend-row">Δ --</div>
+        <div class="zone-wrap">
+          <div class="zone-bar">
+            <div id="tempMarker" class="zone-marker"></div>
+          </div>
+          <div class="zone-labels">
+            <span>18°C</span>
+            <span>Ideal 23–27.5°C</span>
+            <span>35°C</span>
+          </div>
+        </div>
       </div>
+
       <div class="card hum-accent">
         <div class="title">Kelembaban Udara</div>
         <div id="humidity" class="val" style="color: var(--cyan);">-- %</div>
+        <div id="humDelta" class="trend-row">Δ --</div>
+        <div class="zone-wrap">
+          <div class="zone-bar">
+            <div id="humMarker" class="zone-marker"></div>
+          </div>
+          <div class="zone-labels">
+            <span>25%</span>
+            <span>Ideal 40–65%</span>
+            <span>95%</span>
+          </div>
+        </div>
       </div>
+
       <div class="card">
         <div class="title">Tekanan Udara</div>
         <div id="pressure" class="val">-- hPa</div>
+        <div id="presDelta" class="trend-row">Δ --</div>
+        <div class="desc" style="margin-top: 12px; font-size: 0.8rem; color: var(--text-muted);">
+          Parameter cuaca/ketinggian (tidak memengaruhi kenyamanan langsung)
+        </div>
       </div>
     </div>
 
@@ -423,10 +589,21 @@
     const MAX_TABLE_ROWS = 50;
 
     const statusEl       = document.getElementById("status");
-    const deviceStatusEl = document.getElementById("deviceStatus");
+    const deviceDotEl    = document.getElementById("deviceDot");
+    const deviceTextEl   = document.getElementById("deviceText");
+    const pauseBtn       = document.getElementById("pauseBtn");
+    const resetBtn       = document.getElementById("resetBtn");
+    const pauseNoteEl    = document.getElementById("pauseNote");
+
     const tempEl         = document.getElementById("temp");
     const humEl          = document.getElementById("humidity");
     const presEl         = document.getElementById("pressure");
+    const tempDeltaEl    = document.getElementById("tempDelta");
+    const humDeltaEl     = document.getElementById("humDelta");
+    const presDeltaEl    = document.getElementById("presDelta");
+    const tempMarkerEl   = document.getElementById("tempMarker");
+    const humMarkerEl    = document.getElementById("humMarker");
+
     const categoryEl     = document.getElementById("category");
     const pressureNoteEl = document.getElementById("pressureNote");
     const recEl          = document.getElementById("recommendation");
@@ -446,8 +623,10 @@
 
     topicEl.textContent = "Topic: " + MQTT_TOPIC;
 
+    let isPaused = false;
     let lastPacketTime = 0;
     let latestReading = null;
+    let prevReading = null;
     const tempHistory = [];
     const humHistory = [];
     const csvRows = [];
@@ -502,8 +681,33 @@
       "rgba(34, 211, 238, 0.16)"
     );
 
+    function formatDelta(currentVal, prevVal, unit) {
+      if (currentVal === null || prevVal === null || typeof currentVal !== "number" || typeof prevVal !== "number") {
+        return { text: "Δ --", color: "#7c8da6" };
+      }
+      const diff = currentVal - prevVal;
+      if (Math.abs(diff) < 0.005) {
+        return { text: `Δ 0.00 ${unit} (Stabil)`, color: "#94a3b8" };
+      }
+      if (diff > 0) {
+        return { text: `↑ +${diff.toFixed(2)} ${unit} dari sebelumnya`, color: "#fbbf24" };
+      }
+      return { text: `↓ ${diff.toFixed(2)} ${unit} dari sebelumnya`, color: "#38bdf8" };
+    }
+
+    function updateMarker(markerEl, val, minScale, maxScale) {
+      if (typeof val !== "number") return;
+      const pct = Math.max(0, Math.min(100, ((val - minScale) / (maxScale - minScale)) * 100));
+      markerEl.style.left = pct.toFixed(1) + "%";
+    }
+
     function updateStats(arr, unit, maxEl, minEl, avgEl) {
-      if (!arr.length) return;
+      if (!arr.length) {
+        maxEl.textContent = `-- ${unit}`;
+        minEl.textContent = `-- ${unit}`;
+        avgEl.textContent = `-- ${unit}`;
+        return;
+      }
       const maxVal = Math.max(...arr);
       const minVal = Math.min(...arr);
       const avgVal = arr.reduce((sum, n) => sum + n, 0) / arr.length;
@@ -560,15 +764,23 @@
       }[m]));
     }
 
-    function addLogEntry(row) {
-      csvRows.push(row);
+    function renderTable() {
+      if (!csvRows.length) {
+        logTableBodyEl.innerHTML = `<tr><td colspan="5" class="empty-row">Menunggu data telemetri masuk...</td></tr>`;
+        logCountEl.textContent = "0 data tercatat di sesi ini";
+        exportCsvBtn.disabled = true;
+        resetBtn.disabled = true;
+        return;
+      }
+
       exportCsvBtn.disabled = false;
+      resetBtn.disabled = false;
       logCountEl.textContent = `${csvRows.length} data tercatat di sesi ini`;
 
       const recentRows = csvRows.slice(-MAX_TABLE_ROWS).reverse();
-      logTableBodyEl.innerHTML = recentRows.map((r) => `
-        <tr>
-          <td>${escapeHtml(r.time)}</td>
+      logTableBodyEl.innerHTML = recentRows.map((r, idx) => `
+        <tr class="${idx === 0 ? "latest-row" : ""}">
+          <td>${escapeHtml(r.time)}${idx === 0 ? '<span class="pill-new">Baru</span>' : ""}</td>
           <td>${r.temp.toFixed(2)}</td>
           <td>${r.humidity.toFixed(2)}</td>
           <td>${r.pressure !== null ? r.pressure.toFixed(2) : "--"}</td>
@@ -576,6 +788,88 @@
         </tr>
       `).join("");
     }
+
+    function applyReadingToUI(reading, timeLabel) {
+      tempEl.textContent = reading.temp.toFixed(2) + " °C";
+      humEl.textContent = reading.humidity.toFixed(2) + " %";
+      presEl.textContent = reading.pressure !== null ? reading.pressure.toFixed(2) + " hPa" : "-- hPa";
+
+      const tDelta = formatDelta(reading.temp, prevReading ? prevReading.temp : null, "°C");
+      const hDelta = formatDelta(reading.humidity, prevReading ? prevReading.humidity : null, "%");
+      const pDelta = formatDelta(reading.pressure, prevReading ? prevReading.pressure : null, "hPa");
+
+      tempDeltaEl.textContent = tDelta.text;
+      tempDeltaEl.style.color = tDelta.color;
+      humDeltaEl.textContent = hDelta.text;
+      humDeltaEl.style.color = hDelta.color;
+      presDeltaEl.textContent = pDelta.text;
+      presDeltaEl.style.color = pDelta.color;
+
+      updateMarker(tempMarkerEl, reading.temp, 18, 35);
+      updateMarker(humMarkerEl, reading.humidity, 25, 95);
+
+      tempChart.data.labels.push(timeLabel);
+      tempChart.data.datasets[0].data.push(reading.temp);
+      if (tempChart.data.labels.length > MAX_POINTS) {
+        tempChart.data.labels.shift();
+        tempChart.data.datasets[0].data.shift();
+      }
+      tempChart.update();
+
+      humChart.data.labels.push(timeLabel);
+      humChart.data.datasets[0].data.push(reading.humidity);
+      if (humChart.data.labels.length > MAX_POINTS) {
+        humChart.data.labels.shift();
+        humChart.data.datasets[0].data.shift();
+      }
+      humChart.update();
+
+      updateStats(tempHistory, "°C", tempMaxEl, tempMinEl, tempAvgEl);
+      updateStats(humHistory, "%", humMaxEl, humMinEl, humAvgEl);
+      renderTable();
+      updatedEl.textContent = "Pembaruan terakhir: " + timeLabel;
+      prevReading = { ...reading };
+    }
+
+    pauseBtn.addEventListener("click", () => {
+      isPaused = !isPaused;
+      if (isPaused) {
+        pauseBtn.textContent = "Resume Live";
+        pauseBtn.classList.add("active");
+        pauseNoteEl.textContent = "Mode Tampilan: Dijeda (Data tetap direkam)";
+        pauseNoteEl.style.color = "#fbbf24";
+      } else {
+        pauseBtn.textContent = "Pause Live";
+        pauseBtn.classList.remove("active");
+        pauseNoteEl.textContent = "Mode Tampilan: Live Auto-Update";
+        pauseNoteEl.style.color = "#7c8da6";
+        if (latestReading) {
+          applyReadingToUI(latestReading, new Date(lastPacketTime).toLocaleTimeString("id-ID"));
+        }
+      }
+    });
+
+    resetBtn.addEventListener("click", () => {
+      tempHistory.length = 0;
+      humHistory.length = 0;
+      csvRows.length = 0;
+      prevReading = null;
+
+      tempChart.data.labels = [];
+      tempChart.data.datasets[0].data = [];
+      tempChart.update();
+
+      humChart.data.labels = [];
+      humChart.data.datasets[0].data = [];
+      humChart.update();
+
+      updateStats([], "°C", tempMaxEl, tempMinEl, tempAvgEl);
+      updateStats([], "%", humMaxEl, humMinEl, humAvgEl);
+      tempDeltaEl.textContent = "Δ --";
+      humDeltaEl.textContent = "Δ --";
+      presDeltaEl.textContent = "Δ --";
+      renderTable();
+    });
 
     exportCsvBtn.addEventListener("click", () => {
       if (!csvRows.length) return;
@@ -605,8 +899,9 @@
 
     function refreshDeviceAndAdvice() {
       if (!latestReading || !lastPacketTime) {
-        deviceStatusEl.textContent = "Perangkat: Menunggu data";
-        deviceStatusEl.style.color = "#7c8da6";
+        deviceDotEl.className = "pulse-dot";
+        deviceTextEl.textContent = "Perangkat: Menunggu data";
+        deviceTextEl.style.color = "#7c8da6";
         return;
       }
 
@@ -614,8 +909,9 @@
       const isOnline = elapsed <= OFFLINE_AFTER_MS;
 
       if (isOnline) {
-        deviceStatusEl.textContent = "Perangkat: Online";
-        deviceStatusEl.style.color = "#34d399";
+        deviceDotEl.className = "pulse-dot online";
+        deviceTextEl.textContent = "Perangkat: Online";
+        deviceTextEl.style.color = "#34d399";
         const evalRes = evaluateEnvironment(latestReading.temp, latestReading.humidity, latestReading.pressure);
         categoryEl.textContent = evalRes.category;
         categoryEl.style.color = evalRes.color;
@@ -623,8 +919,9 @@
         recEl.textContent = evalRes.rec;
       } else {
         const secAgo = Math.floor(elapsed / 1000);
-        deviceStatusEl.textContent = `Perangkat: Offline (${secAgo} dtk lalu)`;
-        deviceStatusEl.style.color = "#f87171";
+        deviceDotEl.className = "pulse-dot offline";
+        deviceTextEl.textContent = `Perangkat: Offline (${secAgo} dtk lalu)`;
+        deviceTextEl.style.color = "#f87171";
         categoryEl.textContent = "Data Terhenti / Tidak Terkini";
         categoryEl.style.color = "#f87171";
         recEl.textContent = "Perangkat belum mengirim data baru. Cek daya/koneksi WiFi ESP32 serta status broker sebelum mengambil tindakan berdasarkan angka terakhir.";
@@ -675,12 +972,6 @@
             const hVal = Number(d.humidity.toFixed(2));
             const pVal = typeof d.pressure === "number" ? Number(d.pressure.toFixed(2)) : null;
 
-            tempEl.textContent = tVal.toFixed(2) + " °C";
-            humEl.textContent = hVal.toFixed(2) + " %";
-            if (pVal !== null) {
-              presEl.textContent = pVal.toFixed(2) + " hPa";
-            }
-
             const nowObj = new Date();
             const nowLabel = nowObj.toLocaleTimeString("id-ID");
             lastPacketTime = nowObj.getTime();
@@ -692,7 +983,7 @@
 
             const evalRes = evaluateEnvironment(tVal, hVal, pVal);
 
-            addLogEntry({
+            csvRows.push({
               time: nowLabel,
               isoTime: nowObj.toISOString(),
               temp: tVal,
@@ -706,27 +997,15 @@
             if (tempHistory.length > MAX_POINTS) tempHistory.shift();
             if (humHistory.length > MAX_POINTS) humHistory.shift();
 
-            tempChart.data.labels.push(nowLabel);
-            tempChart.data.datasets[0].data.push(tVal);
-            if (tempChart.data.labels.length > MAX_POINTS) {
-              tempChart.data.labels.shift();
-              tempChart.data.datasets[0].data.shift();
-            }
-            tempChart.update();
-
-            humChart.data.labels.push(nowLabel);
-            humChart.data.datasets[0].data.push(hVal);
-            if (humChart.data.labels.length > MAX_POINTS) {
-              humChart.data.labels.shift();
-              humChart.data.datasets[0].data.shift();
-            }
-            humChart.update();
-
-            updateStats(tempHistory, "°C", tempMaxEl, tempMinEl, tempAvgEl);
-            updateStats(humHistory, "%", humMaxEl, humMinEl, humAvgEl);
-
-            updatedEl.textContent = "Pembaruan terakhir: " + nowLabel;
             refreshDeviceAndAdvice();
+
+            if (!isPaused) {
+              applyReadingToUI(latestReading, nowLabel);
+            } else {
+              logCountEl.textContent = `${csvRows.length} data tercatat di sesi ini (dijeda)`;
+              exportCsvBtn.disabled = false;
+              resetBtn.disabled = false;
+            }
           }
         } catch (e) {
           console.error("Format JSON tidak valid:", e);
