@@ -45,7 +45,7 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
       padding: 16px 20px;
       border-radius: 16px;
       background: var(--panel);
@@ -69,11 +69,43 @@
       letter-spacing: 0.02em;
     }
 
+    .header-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .clock-box {
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      text-align: right;
+    }
+
+    .clock-time {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .clock-date {
+      margin-top: 3px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
     .topbar {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
+      justify-content: flex-end;
     }
 
     .badge {
@@ -419,6 +451,9 @@
       h1 { font-size: 1.2rem; }
       .val { font-size: 1.8rem; }
       .grid-2 { grid-template-columns: 1fr; }
+      .header-right { align-items: flex-start; width: 100%; }
+      .clock-box { width: 100%; text-align: left; }
+      .topbar { justify-content: flex-start; }
     }
   </style>
 </head>
@@ -429,11 +464,17 @@
         <div class="brand-tag">Telemetry Node // Room Matrix</div>
         <h1>Monitoring Lingkungan Ruangan</h1>
       </div>
-      <div class="topbar">
-        <div id="status" class="badge">Broker: Menghubungkan...</div>
-        <div id="deviceStatus" class="badge">
-          <span id="deviceDot" class="pulse-dot"></span>
-          <span id="deviceText">Perangkat: Menunggu data</span>
+      <div class="header-right">
+        <div class="clock-box">
+          <div id="liveClock" class="clock-time">--:--:--</div>
+          <div id="liveDate" class="clock-date">Memuat tanggal...</div>
+        </div>
+        <div class="topbar">
+          <div id="status" class="badge">Broker: Menghubungkan...</div>
+          <div id="deviceStatus" class="badge">
+            <span id="deviceDot" class="pulse-dot"></span>
+            <span id="deviceText">Perangkat: Menunggu data</span>
+          </div>
         </div>
       </div>
     </div>
@@ -588,6 +629,9 @@
     const MAX_POINTS = 30;
     const MAX_TABLE_ROWS = 50;
 
+    const liveClockEl    = document.getElementById("liveClock");
+    const liveDateEl     = document.getElementById("liveDate");
+
     const statusEl       = document.getElementById("status");
     const deviceDotEl    = document.getElementById("deviceDot");
     const deviceTextEl   = document.getElementById("deviceText");
@@ -622,6 +666,25 @@
     const humAvgEl = document.getElementById("humAvg");
 
     topicEl.textContent = "Topic: " + MQTT_TOPIC;
+
+    function updateRealTimeClock() {
+      const now = new Date();
+      liveClockEl.textContent = now.toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      });
+      liveDateEl.textContent = now.toLocaleDateString("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+    }
+
+    updateRealTimeClock();
+    setInterval(updateRealTimeClock, 1000);
 
     let isPaused = false;
     let lastPacketTime = 0;
